@@ -1,0 +1,12 @@
+\begin{tabular}{lrrr}
+\toprule
+Model (Scenario A, pre-release) & MAE & RMSE & $R^2$ \\
+\midrule
+baseline: training mean & 0.740 & 0.974 & -0.091 \\
+linear regression (log budget only) & 0.517 & 0.738 & 0.373 \\
+multiple linear regression (pre-release) & 0.507 & 0.733 & 0.382 \\
+polynomial regression (degree 2) & 0.504 & 0.728 & 0.390 \\
+decision tree regressor (tuned) & 0.534 & 0.759 & 0.338 \\
+random forest regressor (tuned) & 0.520 & 0.741 & 0.369 \\
+\bottomrule
+\end{tabular}

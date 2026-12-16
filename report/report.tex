@@ -1,0 +1,779 @@
+\documentclass[a4paper,12pt]{report}
+\usepackage{fancyhdr,graphicx,mathtools,multicol,titlesec,xcolor}
+\usepackage{booktabs,array,caption}
+\usepackage[section]{placeins}
+\usepackage[top=1in, bottom=1in, left = 2cm, right = 2cm]{geometry}
+\usepackage[sfdefault]{overlock}
+\usepackage{hyperref}
+\hypersetup{
+	colorlinks=true,
+	linkcolor=black,
+	filecolor=black,
+	urlcolor=blue,
+	citecolor=black,
+}
+\titleformat{\chapter}{\bfseries\huge}{ Chapter \thechapter. }{2pt}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{IT 462 EDA }
+\lhead{\includegraphics[scale=0.02]{"dau-logo.jpg"}}
+\chead{\sffamily \leftmark}
+\rfoot{\thepage}
+\lfoot{}
+\allowdisplaybreaks
+\setlength{\headheight}{15pt}
+
+% Figures live in ../output/images (the notebook's PNG output).
+\graphicspath{{figures/}}
+
+% Every number in this report is a macro in stats/stats.tex, written by build_numbers.py
+% from the result files in results/. Never type a statistic by hand.
+\input{stats/stats.tex}
+
+\captionsetup{font=small, labelfont=bf}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\tablein}[1]{\input{stats/#1.tex}}
+
+% ---- details still to be filled in by the group (shown in red until then)
+\newcommand{\groupno}{B23}
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+
+% Define a macro to create the parboxes for each member
+\newcommand{\member}[4]{
+    \parbox{.22\linewidth}{\centering
+        \includegraphics[width=2cm]{#1} \\  % #1 for image path
+        \par #2 \\                          % #2 for name
+        \emph{ID:} #3 \\                    % #3 for ID
+        \emph{Course:} #4                   % #4 for course
+    }
+}
+% Signatures are wider than photos: same layout, larger box.
+\newcommand{\memberSign}[4]{
+    \parbox{.22\linewidth}{\centering
+        \includegraphics[width=3.4cm,height=2.4cm,keepaspectratio]{#1} \\
+        \par #2 \\
+        \emph{ID:} #3 \\
+        \emph{Course:} #4
+    }
+}
+\newcommand{\projecttitle}[1]{
+    \vspace{.1\textheight}
+    {\textbf{\Huge Exploratory Data Analysis\\ on} \par}
+    \vspace{.3cm}
+    {\Large \scshape #1 \par} % Custom title from the argument
+    \vspace{.5cm}
+}
+\begin{document}
+\begin{titlepage}
+\centering
+	\projecttitle{Understanding What Makes a Movie Successful}
+		by \par
+{ \Huge Group \groupno \par }
+
+\vspace{0.5cm}
+
+% Title page: member photos in images/.
+    \member{images/202401094_image_portrait.jpeg}{Kirtan Kamani}{202401094}{BTech} \hfil
+    \member{images/202401092_image.jpeg}{Khanjan Shah}{202401092}{BTech} \hfil
+    \member{images/202401034_image.jpeg}{Shyam Bhuva}{202401034}{BTech}\hfil
+    \member{images/202401033_image_portrait.jpeg}{Het Bhungaliya}{202401033}{BTech}
+
+\vspace{1cm}
+
+{ \Large Course Code: IT 462 \par
+
+Semester: Autumn 2026 \par }
+
+\rule{.3\textwidth}{.1pt}\par
+\vspace{.2cm}
+		Under the guidance of \par
+	\vspace{.2cm}
+		{\Large\bfseries Dr. Gopinath Panda\par}
+
+		\vfill
+
+		\includegraphics[scale=0.25]{"dau-logo.jpg"}
+
+		{\large \today\par}
+	\end{titlepage}
+\newpage
+\begin{center}
+\textsc{\huge Acknowledgment}
+\end{center}
+\thispagestyle{empty}
+	\bigskip
+
+We are grateful to Dr.\ Gopinath Panda for his guidance throughout IT 462 and this project. The course's insistence on looking hard at data before modelling it shaped every chapter of this report, from the decision not to impute missing budgets to the habit of reporting a sample size beside every statistic.
+
+We thank Dhirubhai Ambani University for the facilities and the academic environment that made this work possible.
+
+The data behind this project comes from The Movie Database (TMDB). This product uses the TMDB API but is not endorsed or certified by TMDB. We also thank the author of the Kaggle collection \emph{Top Rated TMDB Movies 10K}, the Wikidata community whose CC0 film records supply the budget and gross figures, and the Federal Reserve Bank of St.\ Louis, whose FRED service provides the consumer price index used for inflation adjustment.
+
+Finally, we thank our classmates for discussions that sharpened several of the questions asked here.
+
+\vspace{2cm}
+	Sincerely,\par
+\begin{tabular}{@{}l@{}}
+Kirtan Kamani (202401094)\\
+Khanjan Shah (202401092)\\
+Shyam Bhuva (202401034)\\
+Het Bhungaliya (202401033)
+\end{tabular}
+
+
+
+\newpage
+
+\begin{center}
+	\textbf{\huge DECLARATION}
+\end{center}
+\thispagestyle{empty}
+\vspace{2cm}
+
+We, Kirtan Kamani, Khanjan Shah, Shyam Bhuva and Het Bhungaliya, hereby declare that the EDA project work presented in this report is our original work and has not been submitted for any other academic degree. All the sources cited in this report have been appropriately referenced.
+
+We acknowledge that the primary dataset used in this project was collected from The Movie Database (\url{https://www.themoviedb.org}) through its public API, that the secondary dataset was obtained from Kaggle (\emph{Top Rated TMDB Movies 10K}), and that the budget and gross figures were taken from Wikidata under its CC0 licence. We declare that we have adhered to the terms and conditions of each source. We confirm that the datasets used in this project are true and accurate to the best of our knowledge, and that every known defect in them is documented in Chapter~\ref{ch:cleaning}.
+
+We acknowledge that we have received no external help or assistance in conducting this project, except for the guidance provided by our mentor Dr.\ Gopinath Panda. We declare that there is no conflict of interest in conducting this EDA project.
+
+We hereby sign the declaration statement and confirm the submission of this report on \today.
+
+\vspace{2cm}
+
+% Declaration: member signatures in images/.
+    \memberSign{images/202401094_sign_upright.jpeg}{Kirtan Kamani}{202401094}{BTech} \hfil
+    \memberSign{images/202401092_sign_upright.jpeg}{Khanjan Shah}{202401092}{BTech} \hfil
+    \memberSign{images/202401034_sign_upright.jpeg}{Shyam Bhuva}{202401034}{BTech} \hfil
+    \memberSign{images/202401033_sign_upright.jpeg}{Het Bhungaliya}{202401033}{BTech}
+
+\newpage
+\begin{center}
+	\textbf{\huge \scshape CERTIFICATE}
+\end{center}
+\thispagestyle{empty}
+\vspace{2cm}
+
+This is to certify that Group \groupno{} comprising Kirtan Kamani (202401094), Khanjan Shah (202401092), Shyam Bhuva (202401034) and Het Bhungaliya (202401033) has successfully completed an exploratory data analysis (EDA) project on \emph{Understanding What Makes a Movie Successful}, using film data collected from The Movie Database (TMDB) through its public API, together with the Kaggle top-rated TMDB collection and budget and gross records from Wikidata.
+
+The EDA project presented by Group \groupno{} is their original work and has been completed under the guidance of the course instructor, Dr.\ Gopinath Panda, who has provided support and guidance throughout the project. The results presented in the report are based on the data obtained from those sources.
+
+This certificate is issued to recognize the successful completion of the EDA project on \emph{Understanding What Makes a Movie Successful}, which demonstrates the analytical skills and knowledge of the students of Group \groupno{} in the field of data analysis.
+
+
+\vfill
+Signed,\par
+\vspace{2.2cm}
+\rule{6cm}{0.4pt}\par\vspace{0.2cm}
+Dr. Gopinath Panda,\par
+IT 462 Course Instructor\par
+Dhirubhai Ambani University\par
+Gandhinagar, Gujarat, INDIA.\par
+
+\today
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+	\tableofcontents
+\addcontentsline{toc}{chapter}{\listfigurename}
+\listoffigures
+\listoftables
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{abstract}
+
+Most films do not earn back what they cost, so it matters which attributes of a film travel with commercial and critical success. We analyse \PrimaryClean{} films scraped from The Movie Database (TMDB) after removing \PrimaryDup{} exact duplicates, cross-checked against a Kaggle collection of \KaggleRows{} top-rated TMDB films, and joined to \WikiRows{} budget films from Wikidata.
+
+The central data problem is that TMDB records an unknown budget or revenue as zero. Only \FinSample{} released films have both figures recorded. Films without them differ sharply from films with them: they have far fewer votes, are less popular and are \emph{newer}. We therefore analyse the documented films as they are and do not impute missing money, which restricts our financial conclusions to well-documented, mostly mainstream cinema. All money is converted to constant 2025 US dollars.
+
+Budget is strongly associated with gross revenue: a 1\% larger budget goes with about \Elasticity{}\% more gross (95\% CI \ElasticityLo{} to \ElasticityHi{}). But budget is only weakly and negatively related to return on investment (Spearman $\rho=\SpBudRoi{}$, $n=\NCorr{}$). Pre-release attributes explain about \BestRegRsq{} of the variance in log revenue on films released after the training period, but almost none of the variance in log ROI. Audience rating is weakly related to gross ($\rho=\SpRatRev{}$) but more clearly related to return: the best-rated quartile of films earns a higher median gross than the rest. Ten pre-stated hypothesis tests with Holm correction reject the null in \HypReject{} of \HypTotal{} cases. Summer and holiday releases earn more, and genre ROI varies widely.
+
+Every association reported here is observational. Marketing spend, plausibly the largest omitted variable, is absent from the data.
+
+\end{abstract}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Introduction}\label{ch:intro}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Project idea}
+
+The film industry invests billions of dollars every year, yet a large share of films fail to break even. This project asks which measurable attributes of a film are associated with its commercial success (worldwide revenue and return on investment) and its critical success (audience rating). The attributes considered are budget, runtime, genre, director history, production company, release timing and original language. The goal is to measure those associations carefully, and to say plainly where the data cannot support a claim about cause.
+
+Rather than a general theme, the project answers five specific questions:
+
+\begin{enumerate}
+  \item \textbf{Does a larger budget buy a higher return, or only a higher gross?}
+  \item \textbf{Which genres give the best audience rating per dollar of budget?}
+  \item \textbf{Has the profitability of a mid-budget film changed since 2000?}
+  \item \textbf{Is release timing associated with revenue?} In particular, do the summer and winter-holiday windows earn more?
+  \item \textbf{Do critical and commercial success go together?} And how much of either can be predicted from attributes known before release?
+\end{enumerate}
+
+Chapter~\ref{ch:conclusion} answers each question directly, with numbers, and states where the data do not allow an answer.
+
+This is an exploratory analysis of observational data. Big budgets travel with big marketing campaigns, star casts and wide releases, and marketing spend is not in the data. So throughout this report we write that a variable \emph{is associated with} an outcome; no statement in it is a causal claim.
+
+\section{Data Collection}
+
+The project uses three raw CSV files and one economic series. They were collected in three different ways, and only the first contains the film-level measures used for the main analysis.
+
+\paragraph{Primary dataset: scraped from the TMDB API.} \code{movies\_eda\_checkpoint\_2.csv} was assembled by querying the public API of The Movie Database (\url{https://www.themoviedb.org}) for each film's details, credits and release information, then flattening the responses into one row per film. It holds \PrimaryRaw{} rows. The sample is restricted to films with at least 367 votes, because the scrape was filtered by audience participation. TMDB is community-edited: budgets and revenues are contributed by users and editors, not audited, and an unknown value is stored as zero (Chapter~\ref{ch:cleaning}).
+
+\paragraph{Secondary dataset: downloaded from Kaggle.} \code{top10K-TMDB-movies.csv} is the public Kaggle collection \emph{Top Rated TMDB Movies 10K} \cite{kaggle}. It holds \KaggleRows{} films, also drawn from TMDB, but has no budget or revenue. We use it to cross-validate ratings and popularity on the films both files share, and to recover the TMDB \code{id} as a stable key.
+
+\paragraph{Budget and gross: queried from Wikidata.} \code{wikidata\_films\_1960\_2025.csv} was produced by \code{tools/fetch\_wikidata.py} from the SPARQL query \code{wikidata\_films.rq} \cite{wikidata}. It records, for films released between 1960 and 2025, the budget (property P2130) and worldwide gross (P2142), both in US dollars, with labelled genres, directors, countries and languages. It holds \WikiRows{} films with a recorded budget, of which \WikiGrossKnown{} also have a gross. Wikidata is not vote-filtered, which makes it the one source in the project that is not restricted to well-known films (Section~\ref{sec:bias}).
+
+\paragraph{Inflation data.} To make dollars comparable across more than half a century, we use the US Consumer Price Index for All Urban Consumers (FRED series \code{CPIAUCNS}) \cite{fred}, downloaded as monthly values and committed unchanged to \code{dataset/}.
+
+\paragraph{Overlap, and why the files are not stacked.} The Kaggle and TMDB files are overlapping samples of the same population with different schemas. Concatenating them would count most films twice, so we never do. Instead the Kaggle file is joined onto the primary file by normalised title and release year: \KaggleMatched{} of its \KaggleRows{} films match a primary film. The Wikidata file is joined the same way and \WikiMatched{} of its \WikiRows{} films match (Section~\ref{sec:secondary}).
+
+\section{Dataset Description}
+
+Table~\ref{tab:sources} summarises the sources as they are stored, before any cleaning. Four columns of the primary file hold several values in one comma-separated string: \code{Genres}, \code{Lead\_Actors}, \code{Production\_Company} and \code{Production\_Country}. These are handled in Chapter~\ref{ch:features}. Release years in the analysis sample run from \YearMin{} to \YearMax{}.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{p{3.6cm}p{3.6cm}rp{5.6cm}}
+\toprule
+Source & File & Rows & Role in the analysis \\
+\midrule
+TMDB scrape (primary) & \code{movies\_eda\_checkpoint\_2.csv} & \PrimaryRaw{} & Film-level measures, budget and revenue as stored (zeros stand for unknown). \\
+Kaggle top-rated (secondary) & \code{top10K-TMDB-movies.csv} & \KaggleRows{} & Ratings and popularity cross-check; TMDB \code{id}. No money. \\
+Wikidata budget films & \code{wikidata\_films\_1960\_2025.csv} & \WikiRows{} & Budget and gross in USD, joined on title and year. \\
+FRED CPI-U & \code{cpi\_cpiaucns\_monthly.csv} & monthly & Deflator to constant 2025 dollars. \\
+\bottomrule
+\end{tabular}
+\caption{The three raw CSV files and the deflator, as stored. ``Rows'' counts records before cleaning.}
+\label{tab:sources}
+\end{table}
+
+\section{Packages required}
+
+All analysis runs in Python, in notebook \code{08\_full\_eda\_and\_ml\_90\_topics.ipynb}, which runs top to bottom on a fresh kernel and uses only the three CSV files and the CPI series. Shared code lives in \code{src/}: \code{load.py} (readers, data types, the zero-to-missing rule), \code{clean.py} (every cleaning rule as a named function), \code{features.py} (engineered columns) and \code{plotting.py} (one plotting style for every figure). The notebook writes every statistic quoted in this report to result files, and a script turns those into the LaTeX macros used in the text. The main packages are Python 3.14, pandas 3.0.5, NumPy 2.5, SciPy 1.18, statsmodels 0.15, scikit-learn 1.9, Plotly 7.1, missingno, pyarrow and Streamlit 1.67 for the interactive dashboard.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Data Cleaning}\label{ch:cleaning}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Row reconciliation}\label{sec:recon}
+
+Every row is accounted for. The primary file has \PrimaryRaw{} rows; \PrimaryDup{} exact duplicates are removed, leaving \PrimaryClean{} films. Of these, \FinKnown{} have a budget or a revenue recorded (both positive), and \FinSample{} of those were released by 2025, which is the analysis sample.
+
+
+\section{Zero-coded financials}
+
+TMDB stores an unknown budget or revenue as \texttt{0}, not as a blank. Read naively, the column looks complete. We convert zeros to missing before any statistic is computed. This is the single most important cleaning decision in the project, because a film with a budget of zero would otherwise have an infinite return and would pull every mean and correlation towards zero.
+
+\section{Missing data analysis}
+
+Beyond the zeros, the remaining gaps are small: release date or year (3 films), genres (2), production company (27) and overview (1). The Wikidata file is more incomplete: \WikiGrossMissing{} of its \WikiRows{} films have no gross, and runtime, languages and directors are missing for a few percent.
+
+Missingness among the financial zeros is not random. Films with an unknown budget have fewer votes, are less popular and are more recent. The Mann--Whitney tests give $p$ \MissVotesP{} for votes, $p$ \MissPopP{} for popularity and $p$ \MissYearP{} for release year. The rating difference is small but detectable ($p$ \MissRatingP{}). So the missingness depends on observed variables and is not missing completely at random \cite{rubin1976,littlerubin}. Whether it is missing at random given those variables cannot be tested with these data, and we report that as an assumption.
+
+\section{Imputation}
+
+Imputing the missing money would be the natural response to a large gap, and it is the wrong one here. The films with a missing budget differ from the films with one on exactly the variables we would use to impute it, so any imputed value would reflect the mainstream films that happen to have a budget rather than the films that lack one. We therefore use complete-case analysis for every financial statistic. No budget or revenue is imputed with a mean, median or model, and no row is dropped silently: the reconciliation above records every removal.
+
+Other gaps, such as the pipeline's imputation of predictors, are handled inside the modelling pipelines and fitted on training data only (Chapter~\ref{ch:models}).
+
+\section{Other defects and how each was handled}
+
+\begin{itemize}
+  \item \textbf{Duplicates.} \PrimaryDup{} exact duplicate rows were removed. Titles repeat across different films (remakes, same-named releases), so repeats are kept unless the whole row is identical.
+  \item \textbf{Formats.} Dates were parsed; two films have ISO-format release dates in the 1890s and were kept. Release year was converted to an integer type, and genre and country separators were standardised.
+  \item \textbf{Invalid values.} Invalid values were set to missing and counted. Outliers were counted by three rules and kept (Section~\ref{sec:outliers}).
+  \item \textbf{Missing gross in Wikidata.} Films without a gross are kept for budget analyses and excluded from gross analyses.
+\end{itemize}
+
+\section{Joining the secondary datasets}\label{sec:secondary}
+
+Joins are on normalised title and release year, which is the only key the sources share apart from the TMDB \code{id}. Table~\ref{tab:join} reports the match counts. The join is not one-to-one: \KaggleMatched{} Kaggle films matched a primary film, and a few keys are ambiguous on one side or both, and those rows are reported rather than resolved by guesswork.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{lrrr}
+\toprule
+Source & Rows & Matched to primary & Unmatched \\
+\midrule
+Kaggle top-rated & \KaggleRows{} & \KaggleMatched{} & 1,582 \\
+Wikidata budget films & \WikiRows{} & \WikiMatched{} & 3,635 \\
+\bottomrule
+\end{tabular}
+\caption{Join counts on normalised title and release year. Ambiguous keys (more than one candidate) are reported separately in the notebook.}
+\label{tab:join}
+\end{table}
+
+\section{Inflation adjustment}
+
+Every money column is deflated with the annual average of the monthly CPI-U series \cite{fred} and expressed in constant 2025 dollars. The median budget of \MedBudgetM{} million dollars and median gross of \MedRevenueM{} million dollars are both in 2025 money. Nominal dollars would make a 1975 blockbuster look small next to a 2020 release; the deflated values are the ones used everywhere in this report.
+
+\section{Sampling bias}\label{sec:bias}
+
+The primary file is vote-filtered, which is the most important limitation of the data. Table~\ref{tab:bias} compares the three sources. The TMDB scrape has a median of \TmdbMedVotes{} votes and a median budget of \TmdbMedBudget{} million dollars. The Kaggle file, which is top-rated, has a median of \KaggleMedVotes{} votes. Wikidata, which has no vote filter, has a median budget of \WikiMedBudget{} million dollars and a median release year of \WikiMedYear{}, compared with \TmdbMedYear{} in the scrape. The scrape is therefore biased toward larger and better-known films, and every population statement in this report is conditional on that. A random TMDB sample that is independent of votes would settle the question; it was not collected in the time available (Section~\ref{sec:challenges}).
+
+\begin{table}[htbp]
+\centering\small
+\tablein{tab_sampling_bias}
+\caption{Each source as stored. The scrape and the Kaggle file are both TMDB records, but neither is a random sample of TMDB.}
+\label{tab:bias}
+\end{table}
+
+\section{Outlier and distribution checks}\label{sec:outliers}
+
+Outliers were counted in three ways (Chapter~\ref{ch:viz}). The interquartile rule flags \OutLogRoiIqr{} films as extreme on log ROI, the $|z|>3$ rule flags \OutLogRoiZ{}, and an Isolation Forest over five variables flags \OutIsoForest{} films as the most isolated. Those films were kept. They are real films with real budgets and grosses, and removing them would change the answer to the research questions.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Visualization}\label{ch:viz}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Univariate analysis}
+
+Budget and gross are heavily right-skewed: the skewness is \BudgetSkew{} for budget and \RevSkew{} for revenue, against a median budget of \MedBudgetM{} million dollars. Every money comparison below therefore uses the log scale or a rank test. Figure~\ref{fig:hist} shows the categorical counts and the univariate histograms, and Figure~\ref{fig:revlog} shows revenue on a linear and a log axis.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth]{op14_univariate_histograms.png}
+\caption{Univariate histograms of budget, revenue, runtime, rating and votes for the analysis sample.}
+\label{fig:hist}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth]{op18_revenue_linear_log.png}
+\caption{Worldwide revenue in constant 2025 dollars, on a linear axis (left) and a log axis (right).}
+\label{fig:revlog}
+\end{figure}
+
+Runtime is close to symmetric: the median is \MedRuntime{} minutes and \OverThreeHours{}\% of films exceed three hours (Figure~\ref{fig:runtime}). The time-based split in Chapter~\ref{ch:models} puts the most recent films in the test set (Figure~\ref{fig:years} shows films per year).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\linewidth]{op19_runtime.png}
+\caption{Runtime distribution in minutes for the analysis sample.}
+\label{fig:runtime}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{op16_release_trends.png}
+\caption{Films per release year and the median of each money measure over time.}
+\label{fig:years}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{op14_categorical_counts.png}
+\caption{Counts of the most common categories: genre, content rating, language and studio tier.}
+\label{fig:cat}
+\end{figure}
+
+\section{Multivariate analysis}
+
+\subsection{Budget against revenue}
+
+Budget and gross move together strongly: the Spearman correlation is $\rho=\SpBudRev{}$ ($n=\NCorr{}$, $p$ \SpBudRevP). The OLS slope of log revenue on log budget is \Elasticity{}, meaning a 1\% larger budget goes with about \Elasticity{}\% more gross. Figure~\ref{fig:scatter} shows the spread.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{op50_scatter_budget_revenue.png}
+\caption{Budget against worldwide revenue, both in constant 2025 dollars on log axes, }
+\label{fig:scatter}
+\end{figure}
+
+\subsection{Return on investment}
+
+Return on investment is a ratio, $\mathrm{ROI}=\text{revenue}/\text{budget}$, and a film is \emph{profitable} when $\mathrm{ROI}>1$. Across the analysis sample \ShareProf\% of films are profitable (Wilson 95\% interval \ShareProfLo\% to \ShareProfHi\%), and \BelowBE\% fall below break-even. The median ROI is \MedRoi{} (bootstrap 95\% interval \MedRoiLo{} to \MedRoiHi{}).
+
+Budget does not improve the return. Quartiles of budget give a median ROI that falls from \QOneRoi{} in the lowest quartile to \QFourRoi{} in the highest, and the profitable share rises from \QOneProf\% to \QFourProf\% (Table~\ref{tab:quartiles}). The correlation between log budget and log ROI is weak and negative, $\rho=\SpBudRoi{}$ ($p$ \SpBudRoiP, $n=\NCorr{}$). Figure~\ref{fig:quart} shows the same pattern.
+
+\begin{table}[htbp]\centering\small
+\tablein{tab_quartiles}
+\caption{Budget quartiles: films, median budget, median ROI, profitable share and median rating.}
+\label{tab:quartiles}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{op29_budget_quartile_roi.png}
+\caption{Median ROI and profitable share by budget quartile.}
+\label{fig:quart}
+\end{figure}
+
+\subsection{Return on investment by genre}
+
+Genres differ in their median gross. Holm-corrected pairwise comparisons (operation 44) show that animated films out-earn fantasy, action and science-fiction films (adjusted $p<0.001$ for each), while animation and adventure medians do not differ. Figure~\ref{fig:genre} shows the revenue spread by genre. \TopGenre{} has the highest median ROI (\TopGenreRoi{}, \TopGenreN{} films) and \LowGenre{} the lowest (\LowGenreRoi{}, \LowGenreN{} films). Median gross by genre, with bootstrap intervals, is in Figure~\ref{fig:genreint}: the median animated film grossed \AnimGross{} million dollars (95\% interval \AnimLo{} to \AnimHi{}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{op27_genre_revenue_box.png}
+\caption{Revenue by genre on a log scale.}
+\label{fig:genre}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{op56_genre_revenue_with_intervals.png}
+\caption{Median gross by genre in millions of 2025 dollars, with 95\% bootstrap intervals (1{,}000 resamples per genre).}
+\label{fig:genreint}
+\end{figure}
+
+\subsection{Rating against revenue}
+
+Rating and revenue are weakly related: $\rho=\SpRatRev{}$ ($p$ \SpRatRevP, $n=\NCorr{}$). The difference is clearer at the top. The median gross of films in the top rating quartile is \TopRatedGross{} million dollars against \OtherGross{} million for the rest (rank-biserial $r=\RatRevR{}$, $p$ \RatRevP). Rating is more clearly related to ROI than to gross: among the \CritN{} films in the subset used for the critical-success definition, $\rho=\SpRatLogRoi{}$ between rating and log ROI.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{op26_rating_vs_revenue.png}
+\caption{Audience rating against worldwide revenue (log scale).}
+\label{fig:ratrev}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{op20_rating_votes_popularity.png}
+\caption{Rating against votes and popularity. Rating is correlated with both (Spearman $\rho=\SpRatVot{}$ with votes, $\rho=\SpRatPop{}$ with popularity).}
+\label{fig:ratvot}
+\end{figure}
+
+\subsection{Release timing}
+
+Release timing is associated with revenue. The median gross is \JuneGross{} million dollars for June releases and \DecGross{} million for December, against \JanGross{} million for January. Summer and holiday releases earn more in the tests and the regression reported here. In the rank test, summer releases differ from other releases in revenue with a rank-biserial $r=\HOneR{}$ (Holm-corrected $p$ $<0.001$). Holiday releases differ in the same way (H7, $r=0.163$). Figure~\ref{fig:month} shows the monthly pattern and Figure~\ref{fig:heat} the year-by-month structure.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{op24_year_month_heatmap.png}
+\caption{Median gross by release year and month.}
+\label{fig:heat}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{op57_time_series_roi.png}
+\caption{Median ROI over time for the analysis sample.}
+\label{fig:month}
+\end{figure}
+
+\subsection{Correlations among numeric variables}
+
+Figure~\ref{fig:corr} shows the Spearman matrix. Among the measures tested, log budget ($\rho=\SpBudRev{}$) and log votes ($\rho=\SpVotRev{}$) are the two strongest correlates of log revenue. Votes are a post-release measure and are excluded from the pre-release models in Chapter~\ref{ch:models}. Runtime and rating are moderately related ($\rho=\SpRunRat{}$).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\linewidth]{op39_correlation_matrix.png}
+\caption{Spearman correlation matrix of the numeric variables.}
+\label{fig:corr}
+\end{figure}
+
+\subsection{Studio tier and content rating}
+
+Table~\ref{tab:cross} gives the chi-square tests of association. Profitability is associated with content rating (chi-square $=\ChiRating{}$, Cram\'er's $V=\CvRating{}$). Studio tier is associated with summer release (chi-square $=\ChiStudio{}$, $V=\CvStudio{}$). English-language films have a higher profitable share, but the association is small (chi-square $=\ChiEnglish{}$, $V=\CvEnglish{}$).
+
+\begin{table}[htbp]\centering\small
+\tablein{tab_crosstabs}
+\caption{Chi-square tests of association, with Cram\'er's $V$.}
+\label{tab:cross}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{op54_stacked_studio_share.png}
+\caption{Share of indie, mid-size and major-studio films by decade.}
+\label{fig:studio}
+\end{figure}
+
+\section{Distribution shape and outliers}
+
+\subsection{Normality, raw against log scale}
+
+The raw money columns are far from normal (skewness \BudgetSkew{} for budget, \RevSkew{} for revenue), so the analysis uses log scales and rank tests. Figure~\ref{fig:dist} and Figure~\ref{fig:box} show the budget distribution on both scales and as box and violin plots.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{op47_budget_histogram_density.png}
+\caption{Budget histogram and density on raw and log scales.}
+\label{fig:dist}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{op48_box_violin.png}
+\caption{Box and violin plots of the money measures.}
+\label{fig:box}
+\end{figure}
+
+\subsection{Outlier detection}
+
+The IQR rule flags \OutLogRoiIqr{} films on log ROI and the $|z|>3$ rule flags \OutLogRoiZ{}. The Isolation Forest, which looks at five variables jointly, flags \OutIsoForest{} films. Figure~\ref{fig:pairs} shows pairwise relationships among the main numeric variables.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{op51_pairplot.png}
+\caption{Pairplot of the main numeric variables.}
+\label{fig:pairs}
+\end{figure}
+
+\section{Formal hypothesis tests and further comparisons}
+
+\subsection{Pearson against Spearman}
+
+Pearson and Spearman coefficients differ in size: the Pearson correlation between log budget and log revenue is \PeBudRev{}, and the Spearman correlation is \SpBudRev{}. Both are reported with their $p$-values and sample sizes.
+
+\subsection{A family of ten tests}
+
+Ten hypotheses were stated before testing. Table~\ref{tab:hyp} lists them with the test, the effect size and the Holm-corrected $p$-value. \HypReject{} of \HypTotal{} reject the null at $\alpha=0.05$; the exception is H2, the comparison of English and non-English ROI, with a Holm-corrected $p$ of \HTwoP{}. The strongest effects are H4 (budget quartiles against revenue, $\varepsilon^2=\HFourEps{}$), H3 (top against bottom rating quartile, ROI, $r=0.418$) and H10 (English against non-English rating, $r=\HTenR{}$).
+
+\begin{table}[htbp]\centering\small
+\tablein{tab_hypotheses}
+\caption{Ten pre-stated hypothesis tests. Effects are rank-biserial $r$, $\varepsilon^2$ or Cram\'er's $V$, as named; $p$ is Holm-corrected across the family.}
+\label{tab:hyp}
+\end{table}
+
+\subsection{Directors, lead actors and production companies}
+
+Some directors and companies have very high median gross, but the counts behind them are small, and a high median from five films is not evidence of a reliable pattern. The ranked tables in the notebook therefore carry film counts beside every median.
+
+\section{Summary of the visual analysis}
+
+The visual analysis gives the same picture as the tests. Budget is strongly tied to gross and weakly, negatively tied to ROI. Quality, as measured by rating, is tied to ROI more clearly than to gross. Timing matters through the summer and holiday windows. The sample is biased toward well-known films, which limits every population statement.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Feature Engineering}\label{ch:features}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Feature extraction}
+
+Features are built in \code{features.py} from the cleaned data. The main groups are:
+
+\begin{itemize}
+  \item \textbf{Money:} log budget and log revenue, both in constant 2025 dollars. Log ROI is the target for the profitability question.
+  \item \textbf{Genre:} one indicator per genre, from the comma-separated genre string.
+  \item \textbf{Timing:} release year, release month (cyclic encoding), and indicators for summer and holiday windows.
+  \item \textbf{Production:} a studio tier (major, mid, indie) and a count of prior films by the director.
+  \item \textbf{Content:} runtime, content-rating indicators, English-language indicator and the length of the overview.
+  \item \textbf{Post-release (excluded from pre-release models):} votes, popularity and rating. They are used only in the leakage comparison in Chapter~\ref{ch:models}.
+\end{itemize}
+
+Director history is computed only from films released before the film being described, so the feature uses no information from after release.
+
+\section{Feature selection}
+
+\subsection{Correlation filter}
+
+Pairs of numeric predictors with a high correlation were reviewed (Figure~\ref{fig:corr}). Log votes and log budget are both strongly related to revenue, but votes are excluded as a post-release variable regardless of correlation.
+
+\subsection{Variance inflation factors}
+
+Multicollinearity among the pre-release predictors is low. The largest variance inflation factor is \MaxVif{} (for log budget), well below the common threshold of five. No predictor was dropped on this basis.
+
+\subsection{Mutual information}
+
+Mutual information between each feature and log revenue ranks log budget first, at \MiBudget{}, far above every other feature. This matches the regression result below.
+
+\subsection{Lasso shrinkage}
+
+An L1-penalised model shrinks weak coefficients to zero. Runtime, the summer and holiday indicators, English-language status and the director's mean prior rating keep non-zero weights, while several genre indicators are shrunk to zero. Log budget receives a zero weight in this penalised fit. That is a property of this model and penalty strength, not evidence that budget is unimportant: mutual information and permutation importance (below) rank it first.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Model fitting}\label{ch:models}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Evaluation design}\label{sec:split}
+
+Films are split by release year, not at random. The training set holds films released up to 2017 (\TrainFilms{} films) and the test set holds films released from 2018 to 2025 (\TestFilms{} films). A random split would let the model see films from the same era as the test films, which would overstate how well it generalises. The profitable share also shifts between the two periods: \TrainProf\% of training films are profitable against \TestProf\% of test films, so the classifier is judged against a base rate that has moved.
+
+Two scenarios are reported. \emph{Scenario A} uses only pre-release predictors and is the one that answers the research question. \emph{Scenario B} adds votes, popularity and rating, which are known only after release; it is shown to measure leakage, not as a model to use. Preprocessing is fitted on training data only, every model is a pipeline, and cross-validation uses time-ordered folds.
+
+\section{Regression}
+
+\subsection{OLS on log revenue}
+
+The simple OLS model of log revenue on log budget gives an elasticity of \Elasticity{} (95\% CI \ElasticityLo{} to \ElasticityHi{}). The multiple regression adds runtime, rating, votes, language, timing, studio tier and director history. It reaches $R^2=\OlsRsq{}$ (adjusted \OlsAdjRsq{}, RMSE \OlsRmse{} in log10 units). Its summer coefficient is on the summer indicator is \SumCoef{} (95\% CI \SumLo{} to \SumHi{}) and on the holiday indicator \HolCoef{} (95\% CI \HolLo{} to \HolHi{}). These models include rating and votes, which are post-release, so the coefficients are descriptive associations and not forecasts.
+
+Diagnostics show the residuals are skewed (\ResSkew{}) and heavy-tailed (excess kurtosis \ResKurt{}), and the Breusch--Pagan test rejects constant variance ($p$ \BPp{}) \cite{breusch}. Heteroskedasticity-consistent (HC3) standard errors are therefore used \cite{hc3}. The largest Cook's distance is 0.020. All variance inflation factors are at most \MaxVif{}.
+
+\subsection{Regularised and boosted comparisons}
+
+Table~\ref{tab:reg} compares the pre-release regressions on the test set. The best model is \BestRegName{} regression, with test $R^2=\BestRegRsq{}$ and RMSE \BestRegRmse{} in log10 units. Adding the post-release variables (Scenario B) raises random-forest $R^2$ from \RfScenARsq{} to \RfScenBRsq{}, which is the size of the leakage. Time-ordered cross-validation gives a mean $R^2$ of \CvMeanRsq{} for the random forest, with folds ranging from \CvMinRsq{} to \CvMaxRsq{}. The predictable part of revenue is therefore modest, and stable only in part.
+
+\begin{table}[htbp]\centering\small
+\tablein{tab_regression}
+\caption{Pre-release regression models, Scenario A, test set (2018--2025). The baseline predicts the training mean.}
+\label{tab:reg}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\linewidth]{op80_actual_vs_predicted.png}
+\caption{Actual against predicted log10 revenue on the test set for the best model.}
+\label{fig:pred}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{op46_residual_diagnostics.png}
+\caption{Residual diagnostics for the OLS model of log revenue.}
+\label{fig:resid}
+\end{figure}
+
+\section{Classification}
+
+The profitability classifier predicts whether a film returns more than its budget. The class balance is about two to one, so accuracy is not used as the main measure. Table~\ref{tab:cls} reports accuracy, precision, recall, F1 and ROC-AUC on the test set, with the always-profitable baseline. The baseline has an accuracy of \ClsBaseAcc{} and an F1 of \ClsBaseFone{}, and the best F1 (k-nearest neighbours, \KnnFone{}) is barely above it, with recall of \KnnRecall{}. The balanced logistic regression has the highest ROC-AUC (\LogitAUC{}). The best classifier is therefore only modestly better than chance, and the honest summary is that pre-release attributes give a weak signal about profitability.
+
+\begin{table}[htbp]\centering\small
+\tablein{tab_classification}
+\caption{Pre-release classifiers, Scenario A, test set. Positive class: profitable (ROI $>1$).}
+\label{tab:cls}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\linewidth]{op84_confusion_matrix_best.png}
+\caption{Confusion matrix of the best classifier on the test set.}
+\label{fig:conf}
+\end{figure}
+
+\section{ML algorithms}
+
+Linear, Lasso and Ridge regressions, polynomial regression, decision trees, random forests, logistic regression, k-nearest neighbours and support vector machines were fitted in pipelines with hyperparameters tuned by grid search over time-ordered folds. Among the regressions the simplest, log budget alone, already reaches $R^2=\LogBudgetRsq{}$, and the polynomial model adds only a little. Permutation importance in the random forest puts log budget first, with an $R^2$ drop of \PermBudget{}, and studio tier second, with a drop of \PermStudio{}.
+
+\section{Unsupervised structure}
+
+Figure~\ref{fig:genredec} shows each genre's share of films by decade. The notebook does not contain a clustering of films into archetypes, and none is claimed here.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{q68_genre_share_by_decade.png}
+\caption{Share of each genre by decade.}
+\label{fig:genredec}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\linewidth]{q73_lorenz_curve.png}
+\caption{Lorenz curve of worldwide gross. The top 10\% of films take \TopTenPct\% of total gross.}
+\label{fig:lorenz}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Conclusion \& future scope}\label{ch:conclusion}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Findings}
+
+We answer each research question from Chapter~\ref{ch:intro}, with the strength of the evidence.
+
+\begin{enumerate}
+  \item \textbf{Budget and return.} A larger budget buys a larger gross but not a larger return. The elasticity of gross to budget is \Elasticity{}. Budget and ROI are weakly, negatively correlated ($\rho=\SpBudRoi{}$), and in \PairsBiggerGrossed\% of pairs of films the bigger budget grossed more (Kendall $\tau=\KendallTau{}$).
+  \item \textbf{Genre and rating per dollar.} We report ROI by genre, not rating per dollar, because the rating-per-dollar measure was not computed. \TopGenre{} has the highest median ROI (\TopGenreRoi{}) and \LowGenre{} the lowest (\LowGenreRoi{}). This question is therefore only partly answered.
+  \item \textbf{Mid-budget profitability since 2000.} Not answered in this report. The ROI distributions before and after 2010 differ (H8), but no test was run on mid-budget films alone, and the direction of the change is not stated here.
+  \item \textbf{Release timing.} Summer and holiday releases earn more. The summer difference in revenue has rank-biserial $r=\HOneR{}$, and controlling for the other variables in the multiple regression (which include rating and votes), the coefficient is \SumCoef{} (95\% CI \SumLo{} to \SumHi{}). These are associations and do not show that timing causes revenue.
+  \item \textbf{Critical and commercial success.} They are associated but not the same. Critical and profitable films number \CritProf{}; \CritNotProf{} are critical successes that did not profit; \NotCritProf{} profited without meeting the critical threshold. The association is small (Cram\'er's $V=0.082$, H9). Pre-release attributes predict log revenue with test $R^2=\BestRegRsq{}$ and profitability with a best ROC-AUC of \BestAUC{}, which is only modestly better than the baseline.
+\end{enumerate}
+
+\section{Challenges}\label{sec:challenges}
+
+\begin{itemize}
+  \item \textbf{Vote-filtered sample.} The primary scrape keeps films with enough votes, so it is biased toward well-known films (Section~\ref{sec:bias}). Every population statement in this report is conditional on that.
+  \item \textbf{No random TMDB sample.} An unbiased sample of TMDB films, drawn independently of votes and popularity, is the fix. The sampler (\code{tools/fetch\_tmdb\_sample.py}) exists, but the sample was not collected, so the population-level check is not done.
+  \item \textbf{Missing gross.} \WikiGrossMissing{} of the Wikidata films have no gross, so gross-based results from that file are not used.
+  \item \textbf{Blocked measures.} Franchise and sequel status, cast popularity at the person level and director age need data this project does not hold: TMDB's collection field, Wikidata's series property, and birth dates. These operations are recorded as blocked, not approximated.
+  \item \textbf{Unmeasured marketing.} Marketing spend, plausibly the largest omitted variable, is not in any file.
+\end{itemize}
+
+\section{Future plan}
+
+\begin{enumerate}
+  \item Collect the random TMDB sample and repeat the bias comparison of Section~\ref{sec:bias} on it.
+  \item Add franchise membership from TMDB's collection field or Wikidata's series property, and test sequel effects.
+  \item Add person-level measures, such as birth dates and cast popularity over time, to address director age and cast effects.
+  \item Test the mid-budget question directly, with a period comparison restricted to films between the 25th and 75th budget percentiles.
+\end{enumerate}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter*{Group Contribution }
+\addcontentsline{toc}{chapter}{Group Contribution}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section*{Kirtan Kamani (202401094)}
+\subsection*{Data Collection, Preprocessing and Initial EDA (23 Operations)}
+Responsible for collecting movie data using the TMDB API and web scraping, importing datasets from multiple sources, and integrating them. Performed initial dataset inspection, identified data types, detected and removed duplicates, handled missing values, analysed missingness, corrected inconsistent formats, and detected invalid values and outliers. Also carried out encoding, transformation, random and stratified sampling, and sampling-bias analysis. Conducted the initial exploratory analysis of numerical and categorical variables, bivariate and multivariate analysis, release trends, genre distribution, budget and revenue distributions, runtime, ratings and popularity, and language-wise analysis.
+
+\section*{Khanjan Shah (202401092)}
+\subsection*{Advanced EDA, Data Visualization and Research Questions (23 Operations)}
+Responsible for detailed exploratory analysis of production companies, cast and directors, release months and years, budget versus revenue, ratings versus revenue, genre versus revenue, franchise versus standalone movies, high-budget versus low-budget movies, and commercial versus critical success. Developed visualizations using Matplotlib, Seaborn and Plotly, including histograms, density plots, boxplots, violin plots, bar charts, scatterplots, pair plots, heatmaps, line charts, stacked bar charts and time-series plots. Implemented interactive visualizations and the EDA dashboard built with Streamlit.
+
+\section*{Shyam Bhuva (202401034)}
+\subsection*{Machine Learning and Model Evaluation (23 Operations)}
+Responsible for developing classical machine learning models to predict movie revenue and classify movie success. This covers Linear Regression, Multiple Linear Regression, Polynomial Regression, Decision Tree Regression, Random Forest Regression, Logistic Regression, Decision Tree Classification, Random Forest Classification and KNN Classification. Performed feature selection, feature importance analysis, train-test splitting, cross-validation and hyperparameter tuning with GridSearchCV. Models were evaluated with MAE, MSE, RMSE, $R^2$, accuracy, precision, recall, F1-score and confusion matrices. Compared the models and examined their performance, limitations and potential data leakage.
+
+\section*{Het Bhungaliya (202401033)}
+\subsection*{Statistical Analysis and Hypothesis Testing (21 Operations)}
+Responsible for statistical analysis of what separates movies in performance. This covers measures of central tendency, dispersion, five-number summaries, skewness, kurtosis and coefficient of variation; Pearson and Spearman correlation, covariance, correlation matrices, multicollinearity detection and categorical crosstabulation. Conducted hypothesis tests, estimated confidence intervals and compared movie genres statistically. Investigated research questions on genre revenue, movie ratings, release-month effects, genre preferences over time, budget efficiency, revenue concentration and variation in revenue across genres. Performed simple and multiple linear regression, goodness-of-fit evaluation and residual analysis.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter*{Short Bio}
+\addcontentsline{toc}{chapter}{Short Bio}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{multicols}{2}
+\textbf{Kirtan Kamani} (202401094) is a BTech student at Dhirubhai Ambani University, Gandhinagar. He has a strong interest in software engineering, data analytics, artificial intelligence and machine learning. He enjoys solving complex problems, applying logical thinking and exploring innovative technologies to develop effective solutions.
+
+\medskip
+\textbf{Khanjan Shah} (202401092) is a BTech student at Dhirubhai Ambani University, Gandhinagar. He has a keen interest in mathematics, complex problem-solving, data analytics and web development. He enjoys tackling challenging problems and exploring new ways to use data and technology to develop effective solutions.
+
+\medskip
+\textbf{Shyam Bhuva} (202401034) is a BTech student at Dhirubhai Ambani University, Gandhinagar. He is interested in AI and machine learning, especially unsupervised clustering, pattern discovery and applying Python-based ML algorithms to large datasets.
+
+\medskip
+\textbf{Het Bhungaliya} (202401033) is a BTech student at Dhirubhai Ambani University, Gandhinagar. He is interested in cryptography, software engineering and financial technologies, and enjoys exploring newer technologies as they evolve.
+\end{multicols}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter*{References}
+\addcontentsline{toc}{chapter}{References}
+\renewcommand{\chapter}[2]{}
+\begin{thebibliography}{99}
+
+\bibitem{tmdb}
+The Movie Database (TMDB). \emph{TMDB API documentation.}
+\emph{URL:} \url{https://developer.themoviedb.org/docs}
+
+\bibitem{kaggle}
+Ahsan Aseer. \emph{Top Rated TMDB Movies 10K} (dataset). Kaggle.
+\emph{URL:} \url{https://www.kaggle.com/datasets/ahsanaseer/top-rated-tmdb-movies-10k}
+
+\bibitem{wikidata}
+Wikidata contributors. \emph{Wikidata} (structured data, CC0 public domain dedication).
+\emph{URL:} \url{https://www.wikidata.org}. Properties P2130 (cost) and P2142 (box office).
+
+\bibitem{fred}
+U.S. Bureau of Labor Statistics. \emph{Consumer Price Index for All Urban Consumers: All Items in U.S. City Average (CPIAUCNS)}, retrieved from FRED, Federal Reserve Bank of St.\ Louis.
+\emph{URL:} \url{https://fred.stlouisfed.org/series/CPIAUCNS}
+
+\bibitem{rubin1976}
+Rubin, Donald B. \emph{Inference and Missing Data}. \emph{Biometrika}, 63(3), 581--592, 1976.
+
+\bibitem{littlerubin}
+Little, Roderick J. A., and Rubin, Donald B. \emph{Statistical Analysis with Missing Data}, 3rd ed. Wiley, 2019.
+
+\bibitem{breusch}
+Breusch, Trevor S., and Pagan, Adrian R. \emph{A Simple Test for Heteroscedasticity and Random Coefficient Variation}. \emph{Econometrica}, 47(5), 1287--1294, 1979.
+
+\bibitem{hc3}
+MacKinnon, James G., and White, Halbert. \emph{Some Heteroskedasticity-Consistent Covariance Matrix Estimators with Improved Finite Sample Properties}. \emph{Journal of Econometrics}, 29(3), 305--325, 1985.
+
+\bibitem{holm}
+Holm, Sture. \emph{A Simple Sequentially Rejective Multiple Test Procedure}. \emph{Scandinavian Journal of Statistics}, 6(2), 65--70, 1979.
+
+\bibitem{isoforest}
+Liu, Fei Tony, Ting, Kai Ming, and Zhou, Zhi-Hua. \emph{Isolation Forest}. Proceedings of the IEEE International Conference on Data Mining, 413--422, 2008.
+
+\bibitem{sklearn}
+Pedregosa, Fabian, et al. \emph{Scikit-learn: Machine Learning in Python}. \emph{Journal of Machine Learning Research}, 12, 2825--2830, 2011.
+
+\bibitem{statsmodels}
+Seabold, Skipper, and Perktold, Josef. \emph{statsmodels: Econometric and Statistical Modeling with Python}. Proceedings of the 9th Python in Science Conference, 2010.
+
+\bibitem{pandas}
+McKinney, Wes. \emph{Data Structures for Statistical Computing in Python}. Proceedings of the 9th Python in Science Conference, 2010.
+
+\end{thebibliography}
+\end{document}
